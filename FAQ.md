@@ -36,7 +36,14 @@ A：
 A：libhv可通过`Makefile`或`cmake`编译出动态库和静态库，`make install`后包含相关头文件（base模块下头文件比较分散，可直接`#include "hv.h"`）和链接库文件即可使用；当然libhv模块划分清晰，低耦合，你也可以直接把源文件拿到自己项目中去编译，如日志功能`hlog.h`和`hlog.c`就可以直接拿去用。
 
 ## Q：libhv在Windows下如何编译
-A：Windows下编译libhv请先使用`cmake`生成VS工程
+A：Windows下编译libhv请先使用`cmake`生成VS工程。
+cmake基本已是c/c++项目跨平台构建标配，但为了方便广大VS同胞，还是提供了vs2015工程文件夹，直接使用2015以上VS打开`hv.sln`即可。
+附VS各版本下载地址[VS2008 ~ VS2019下载地址](https://hewei.blog.csdn.net/article/details/102487918)
+
+## Q：Windows下编译不过
+A：Windows下VS编译最低要求VS2015（包括VS2015）版本，这是因为http模块中使用了一个modern c++ JSON解析库[nlohmann::json](https://github.com/nlohmann/json)，该json库使用方法见<https://github.com/nlohmann/json>。
+如果你想在VS低版本下编译，需要加`WITHOUT_HTTP_CONTENT`预编译宏以屏蔽body和结构化数据转化功能，自己解析和构建`body`内容（例如使用其它的json解析库）。
+当然c++11是必要的，所以VS2012以下编译libhv全模块是行不通的，事实上，c++11现在也是标配，VS2015也是现在各大厂SDK使用的标准。
 
 ## Q：Windows下静态库链接问题
 A：请在工程-->属性-->`c/c++`-->预处理器-->预处理器定义中添加`HV_STATICLIB`预编译宏，以屏蔽`hexport.h`头文件中动态库导入宏
@@ -44,3 +51,14 @@ A：请在工程-->属性-->`c/c++`-->预处理器-->预处理器定义中添加
 	#define HV_EXPORT  __declspec(dllimport)
 
 使用curl静态库类似加`CURL_STATICLIB`预编译宏
+
+## Q：httpd如何开启https功能
+A：libhv中已集成了openssl已支持SSL/TSL加密通信，通过打开`config.mk`或`CMakeList.txt`中`WITH_OPENSSL`选项，编译即可。
+此外在`etc/httpd.conf`配置文件中修改`ssl=on`开启https功能。
+当然你也可以用nginx做https代理。
+
+## Q：httpd如何上传、下载文件
+A：上传文件推荐使用`Content-Type: multipart/form-data`，服务端示例见`examples/httpd/http_api_test.h`中的`/upload` ，客户端测试见`getting_started.sh`中的`bin/curl -v localhost:8080/v1/api/upload -F "file=@LICENSE"`
+(使用json传输二进制文件需要使用base64编码成可打印文本，3字节变4字节增加了负载；对于大文件分片可自行百度HTTP头`Range`使用)
+下载文件就不用多说了，web服务器本身就是文件服务器，httpd中已实现了web服务器，类似于`curl http://ip:port/index.html`，下载文件`curl http://ip:port/path/to/filename`响应中的body即是文件内容
+
