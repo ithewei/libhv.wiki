@@ -4,4 +4,4 @@ libhv已广泛实用在公司的IOT平台、http API服务之中，正确性、�
 - 项目地址：https://github.com/ithewei/libhv.git
 - 码云镜像：https://gitee.com/ithewei/libhv.git
 - QQ技术交流群：739352073
-- libhv每日一学博文：https://hewei.blog.csdn.net/article/details/103903123
+- libhv 博客专栏: https://hewei.blog.csdn.net/category_9866493.html
