@@ -23,7 +23,7 @@ A：上面说了，libhv、libevent、libev、libuv几个库是性能是接近�
 此外libhv中提供的httpd QPS甚至略微超过nginx；
 
 ## Q：libhv稳定性如何，是否商用
-A：libhv自2018年5月创建，至今已有两年多迭代，300+提交，广泛用于公司IoT和HTTP API服务中，此外QQ群里也是有不少水友成功用在各种项目中，反馈很好；
+A：libhv自2018年5月创建，至今已有两年多迭代，400+提交，广泛用于公司IoT和HTTP API服务中，此外QQ群里也是有不少水友成功用在各种项目中，反馈很好；
 请放心使用，开源且保证长期维护，QQ群里也有很多大神积极解答。
 
 ## Q：libhv如何入门
@@ -37,8 +37,9 @@ A：libhv可通过`Makefile`或`cmake`编译出动态库和静态库，`make ins
 
 ## Q：libhv在Windows下如何编译
 A：Windows下编译libhv请先使用`cmake`生成VS工程。
-cmake基本已是c/c++项目跨平台构建标配，但为了方便广大VS同胞，还是提供了vs2015工程文件夹，直接使用2015以上VS打开`hv.sln`即可。
 附VS各版本下载地址[VS2008 ~ VS2019下载地址](https://hewei.blog.csdn.net/article/details/102487918)
+[cmake官网](https://cmake.org/download/)下载过慢的可以到`gitee`下载`cmake release`包<https://gitee.com/ithewei/cmake-release>
+<font color=red>cmake不会使用的请自行百度</font>
 
 ## Q：Windows下编译不过
 A：Windows下VS编译最低要求VS2015（包括VS2015）版本，这是因为http模块中使用了一个modern c++ JSON解析库[nlohmann::json](https://github.com/nlohmann/json)，该json库使用方法见<https://github.com/nlohmann/json>。
@@ -53,12 +54,37 @@ A：请在工程-->属性-->`c/c++`-->预处理器-->预处理器定义中添加
 使用curl静态库类似加`CURL_STATICLIB`预编译宏
 
 ## Q：httpd如何开启https功能
-A：libhv中已集成了openssl已支持SSL/TSL加密通信，通过打开`config.mk`或`CMakeList.txt`中`WITH_OPENSSL`选项，编译即可。
-此外在`etc/httpd.conf`配置文件中修改`ssl=on`开启https功能。
-当然你也可以用nginx做https代理。
+A：`libhv`中集成了`openssl`来支持`SSL/TSL`加密通信，通过打开`config.mk`或`CMakeList.txt`中`WITH_OPENSSL`选项，编译即可。
+此外需在`etc/httpd.conf`配置文件中修改`ssl=on`开启https功能。
+```shell
+make clean
+make WITH_OPENSSL=yes
+# 修改etc/httpd.conf，ssl = on
+bin/httpd -s restart -d
+bin/curl -v https://127.0.0.1:8080 # curl -v https://127.0.0.1:8080 --insecure
+```
+当然你也可以用`nginx`做`https`代理。
+
+Windows下请自行下载或编译`openssl`，将`openssl`头文件`include`和库文件`lib`（包括`libssl.a`和`libcrypto.a`）放到libhv可搜索路径（如`libhv`根目录下`include`和`lib`）。
+附`gitee`上`Windows openssl`已编译好的<https://gitee.com/ithewei/openssl-release.git> 
 
 ## Q：httpd如何上传、下载文件
-A：上传文件推荐使用`Content-Type: multipart/form-data`，服务端示例见`examples/httpd/http_api_test.h`中的`/upload` ，客户端测试见`getting_started.sh`中的`bin/curl -v localhost:8080/v1/api/upload -F "file=@LICENSE"`
-(使用json传输二进制文件需要使用base64编码成可打印文本，3字节变4字节增加了负载；对于大文件分片可自行百度HTTP头`Range`使用)
+A：上传文件推荐使用`Content-Type: multipart/form-data`，服务端示例见`examples/httpd/handler.h`中的`/upload` ，客户端测试可使用curl命令`bin/curl -v localhost:8080/v1/api/upload -F "file=@LICENSE"`
+(传输文件一般使用form-data格式，使用json传输二进制文件需要base64编码成可打印文本，3字节变4字节增加了负载；对于大文件分片传输可自行百度HTTP头`Range`的使用)
 下载文件就不用多说了，web服务器本身就是文件服务器，httpd中已实现了web服务器，类似于`curl http://ip:port/index.html`，下载文件`curl http://ip:port/path/to/filename`响应中的body即是文件内容
 
+## Q：c++已经跨平台，base模块为何要封装跨平台操作
+A：
+1、c++标准库提取的是所有操作系统的共性，所以它甚至不能像其它语言（没有操作系统包袱，只需要满足主流操作系统）那样提供通用的时间日期操作，也没有提供差异化的锁（自旋锁、读写锁），你可以发现java中锁的类型一大堆，而c++只有一个`mutex`；至于没有提供标准网络库，更是c++一直被诟病之处。
+2、`event`模块是纯c实现的，`libevent、libuv`也是如此，底层库使用c++性能有损、库大小、复杂度也会增加，并不会带来编码上的简化。如果只把libhv当作`libevent`来使用，关闭`WITH_HTTP`选项，是可以做到不依赖`stdc++`的。`event`模块本身也是封装了各种操作系统的IO多路复用机制（如`linux的epoll`、`bsd的kqueue`、`通用的select、poll`等），提供出了统一的非阻塞IO接口。
+3、http模块使用c++的考量，是为了接口使用上的便利性（`HttpRequest`、`HttpResponse`中使用了`map、string`来表示`headers、body`，`json、form、kv`来存储各种`Content-Type`解析后的结构化数据，`Get、Set`模板函数屏蔽了`int、float、string`之间的类型转化），你如果使用过`libevent`的`evhttp`就会发现，c写这些会非常痛苦。
+4、没有任何贬低或者褒奖c、c++，归根结底它们只是有各自特色的编程语言，只是你实现业务的工具，避其糟粕、用其精华、为你所有，才是其价值。
+如果你是写数据库的`CRUD`应用，提供http api服务，我也并不推荐使用libhv，使用`golang、python、ruby`它不香吗？`c++ http`库使用场景可能就是需要将`c接口SDK`的算法功能以http api服务的方式提供出去。
+
+## Q：libhv提倡的编程范式？
+A：
+c/c++本身是一种支持多编程范式的语言，简单的函数式编程，流行的`OOP面向对象编程`、还有c++的`GP泛型编程`，也就是模板编程。语言没有谁好谁坏，只有其适用场景，编程范式亦是如此。`c with class`我认为恰恰是`c++`最精华之处。
+
+所以event模块中将`IO、timer、idle`统一抽象成事件，方便放入事件队列中统一调度，也是一种OOP的思想，而http模块中也不是全是`class`，也有很多函数式，强行封装成类，反而显得别扭。
+
+而模板编程的核心是使静态类型语言具有动态类型的泛化，`STL`就是泛型编程的典范，其提供的容器如`vector、list、deque、map、set`、算法如`max、min、sort、count、find、search、transform`，应该是每个c++ coder应该熟练掌握的，即使如此，它的源码可读性还是很低，所以没有一定的功底和必要性，不推荐烂用模板编程。
