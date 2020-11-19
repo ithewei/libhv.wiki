@@ -65,7 +65,7 @@ bin/curl -v https://127.0.0.1:8080 # curl -v https://127.0.0.1:8080 --insecure
 ```
 当然你也可以用`nginx`做`https`代理。
 
-Windows下请自行下载或编译`openssl`，将`openssl`头文件`include`和库文件`lib`（包括`libssl.a`和`libcrypto.a`）放到libhv可搜索路径（如`libhv`根目录下`include`和`lib`）。
+Windows下请自行下载或编译`openssl`，将`openssl`头文件`include`和库文件`lib`（包括`libssl.dll.a=>ssl.lib`和`libcrypto.dll.a=>crypto.lib`）放到libhv可搜索路径（如`libhv`根目录下`include`和`lib`）。
 附`gitee`上`Windows openssl`已编译好的<https://gitee.com/ithewei/openssl-release.git> 
 
 ## Q：httpd如何上传、下载文件
