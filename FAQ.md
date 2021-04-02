@@ -55,13 +55,12 @@ A：请在工程-->属性-->`c/c++`-->预处理器-->预处理器定义中添加
 
 ## Q：httpd如何开启https功能
 A：`libhv`中集成了`openssl`来支持`SSL/TSL`加密通信，通过打开`config.mk`或`CMakeList.txt`中`WITH_OPENSSL`选项，编译即可。
-此外需在`etc/httpd.conf`配置文件中修改`ssl=on`开启https功能。
 ```shell
-make clean
-make WITH_OPENSSL=yes
-# 修改etc/httpd.conf，ssl = on
+./configure --with-openssl
+make clean && make
 bin/httpd -s restart -d
-bin/curl -v https://127.0.0.1:8080 # curl -v https://127.0.0.1:8080 --insecure
+bin/curl -v http://localhost:8080
+bin/curl -v https://localhost:8443
 ```
 当然你也可以用`nginx`做`https`代理。
 
