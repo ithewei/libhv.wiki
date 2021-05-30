@@ -143,16 +143,21 @@ HV_EXPORT hssl_ctx_t hssl_ctx_init(hssl_ctx_init_param_t* param);
 ```
 
 ## Q：httpd如何上传、下载文件
-A：上传文件推荐使用`Content-Type: multipart/form-data`，服务端示例见`examples/httpd/handler.h`中的`/upload` ，客户端测试可使用curl命令`bin/curl -v localhost:8080/v1/api/upload -F "file=@LICENSE"`
+A：上传文件推荐使用`Content-Type: multipart/form-data`，服务端示例见`examples/httpd/handler.h`中的`/upload` ，客户端测试可使用curl命令`bin/curl -v localhost:8080/upload -F "file=@LICENSE"`
 (传输文件一般使用form-data格式，使用json传输二进制文件需要base64编码成可打印文本，3字节变4字节增加了负载；对于大文件分片传输可自行百度HTTP头`Range`的使用)
 下载文件就不用多说了，web服务器本身就是文件服务器，httpd中已实现了web服务器，类似于`curl http://ip:port/index.html`，下载文件`curl http://ip:port/path/to/filename`响应中的body即是文件内容
 
 ## Q：c++已经跨平台，base模块为何要封装跨平台操作
 A：
+
 1、c++标准库提取的是所有操作系统的共性，所以它甚至不能像其它语言（没有操作系统包袱，只需要满足主流操作系统）那样提供通用的时间日期操作，也没有提供差异化的锁（自旋锁、读写锁），你可以发现java中锁的类型一大堆，而c++只有一个`mutex`；至于没有提供标准网络库，更是c++一直被诟病之处。
+
 2、`event`模块是纯c实现的，`libevent、libuv`也是如此，底层库使用c++性能有损、库大小、复杂度也会增加，并不会带来编码上的简化。如果只把libhv当作`libevent`来使用，关闭`WITH_HTTP`选项，是可以做到不依赖`stdc++`的。`event`模块本身也是封装了各种操作系统的IO多路复用机制（如`linux的epoll`、`bsd的kqueue`、`通用的select、poll`等），提供出了统一的非阻塞IO接口。
+
 3、http模块使用c++的考量，是为了接口使用上的便利性（`HttpRequest`、`HttpResponse`中使用了`map、string`来表示`headers、body`，`json、form、kv`来存储各种`Content-Type`解析后的结构化数据，`Get、Set`模板函数屏蔽了`int、float、string`之间的类型转化），你如果使用过`libevent`的`evhttp`就会发现，c写这些会非常痛苦。
+
 4、没有任何贬低或者褒奖c、c++，归根结底它们只是有各自特色的编程语言，只是你实现业务的工具，避其糟粕、用其精华、为你所有，才是其价值。
+
 如果你是写数据库的`CRUD`应用，提供http api服务，我也并不推荐使用libhv，使用`golang、python、ruby`它不香吗？`c++ http`库使用场景可能就是需要将`c接口SDK`的算法功能以http api服务的方式提供出去。
 
 ## Q：libhv提倡的编程范式？
