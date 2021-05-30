@@ -1,3 +1,15 @@
+`libhv`是一个比`libevent、libev、libuv`更易用的跨平台国产网络库，可用来开发`TCP/UDP/SSL/HTTP/WebSocket`客户端/服务端。
+
+项目地址：<https://github.com/ithewei/libhv.git>
+
+码云镜像：<https://gitee.com/ithewei/libhv.git>
+
+QQ技术交流群：**739352073**
+
+libhv博客专栏：<https://hewei.blog.csdn.net/category_9866493.html>
+
+libhv源码分析：<https://blog.csdn.net/qu1993/category_10637982.html>
+
 ## Q：libhv和libevent、libev、libuv有什么不同
 A：
 - libevent最为古老、有历史包袱，bufferevent虽为精妙，却也难以上手；
@@ -16,7 +28,7 @@ A：`精妙小巧跨平台，简单实用易上手`
 - 不妨勇敢的说，[libhv是c++编写HTTP API服务端/客户端最简单的库，没有之一](https://hewei.blog.csdn.net/article/details/104055509)
 
 ##  Q：libhv的发展规划
-A：基于event模块实现更多的常见应用层协议，如`websocket`、`MQTT`、`redis`等；
+A：基于event模块实现更多的常见应用层协议，如`MQTT`、`redis`、`kafka`、`mysql`等；
 
 ## Q：libhv性能如何
 A：上面说了，libhv、libevent、libev、libuv几个库是性能是接近的，它们都将非阻塞IO多路复用用到了极致，可使用echo-servers下提供的benchmark.sh简单做个压力测试，在我个人开发机上QPS都在28K左右，不存在量级差距；
@@ -42,30 +54,93 @@ A：Windows下编译libhv请先使用`cmake`生成VS工程。
 <font color=red>cmake不会使用的请自行百度</font>
 
 ## Q：Windows下编译不过
-A：Windows下VS编译最低要求VS2015（包括VS2015）版本，这是因为http模块中使用了一个modern c++ JSON解析库[nlohmann::json](https://github.com/nlohmann/json)，该json库使用方法见<https://github.com/nlohmann/json>。
-如果你想在VS低版本下编译，需要加`WITHOUT_HTTP_CONTENT`预编译宏以屏蔽body和结构化数据转化功能，自己解析和构建`body`内容（例如使用其它的json解析库）。
-当然c++11是必要的，所以VS2012以下编译libhv全模块是行不通的，事实上，c++11现在也是标配，VS2015也是现在各大厂SDK使用的标准。
+A：Windows下VS编译最低要求VS2015（包括VS2015）版本，这是因为http模块中使用了一个modern c++ JSON解析库[nlohmann::json](https://github.com/nlohmann/json)，该json库使用方法见<https://github.com/nlohmann/json>
 
-## Q：Windows下静态库链接问题
-A：请在工程-->属性-->`c/c++`-->预处理器-->预处理器定义中添加`HV_STATICLIB`预编译宏，以屏蔽`hexport.h`头文件中动态库导入宏
+如果实在想使用vs低版本编译的，可以在cmake时关闭使用了`c++11`的模块`WITH_EVPP`、`WITH_HTTP`，只编译base、event等c模块。
+
+## Q：Windows下链接不过
+A: Windows下cmake生成vs工程，打开`hv.sln`编译后会生成`头文件include/hv、静态库lib/hv_static.lib和动态库lib/hv.dll`，所以有动态库和静态库两种链库方式：
+
+### 1、动态导入库hv.lib + 动态库hv.dll
+方案一：工程-> 属性 -> Linker -> Input -> Addtional Dependencies 加 `hv.lib`
+方案二：代码里添加`#pragma comment(lib, "hv.lib")`
 	
-	#define HV_EXPORT  __declspec(dllimport)
+### 2、静态库声明宏HV_STATICLIB + 静态库hv_static.lib
+- 工程-->属性-->`c/c++`-->预处理器-->预处理器定义中添加`HV_STATICLIB`预编译宏，以屏蔽`hexport.h`头文件中动态库导入宏`#define HV_EXPORT  __declspec(dllimport)`
+如使用curl静态库类似加`CURL_STATICLIB`预编译宏
+- 工程-> 属性 -> Linker -> Input -> Addtional Dependencies 加 `hv_static.lib` 或
+  代码里添加`#pragma comment(lib, "hv_static.lib")`
 
-使用curl静态库类似加`CURL_STATICLIB`预编译宏
+## Q：如何开启SSL/TLS、https、wss功能
+A：`libhv`中集成了`openssl`来支持`SSL/TLS`加密通信，通过打开`config.mk`或`CMakeList.txt`中`WITH_OPENSSL`选项，编译即可。
 
-## Q：httpd如何开启https功能
-A：`libhv`中集成了`openssl`来支持`SSL/TSL`加密通信，通过打开`config.mk`或`CMakeList.txt`中`WITH_OPENSSL`选项，编译即可。
+Makefile方式：
 ```shell
 ./configure --with-openssl
-make clean && make
+make clean && make && sudo make install
+```
+cmake方式：
+```shell
+mkdir build
+cd build
+cmake .. -DWITH_OPENSSL=ON
+cmake --build .
+sudo cmake --install .
+```
+
+测试https：
+```shell
 bin/httpd -s restart -d
 bin/curl -v http://localhost:8080
 bin/curl -v https://localhost:8443
+# curl -v https://127.0.0.1:8443 --insecure
 ```
+
+https代码示例可以参考[examples/http_server_test.cpp](https://gitee.com/libhv/libhv/blob/master/examples/http_server_test.cpp)中`TEST_HTTPS`相关内容
+wss代码示例可以参考[examples/websocket_server_test.cpp](https://gitee.com/libhv/libhv/blob/master/examples/websocket_server_test.cpp)中`TEST_WSS`相关内容
+
 当然你也可以用`nginx`做`https`代理。
 
-Windows下请自行下载或编译`openssl`，将`openssl`头文件`include`和库文件`lib`（包括`libssl.dll.a=>ssl.lib`和`libcrypto.dll.a=>crypto.lib`）放到libhv可搜索路径（如`libhv`根目录下`include`和`lib`）。
+## Q：Windows下如何集成openssl
+A：Windows下请自行下载或编译`openssl`，将`openssl`头文件`include`和库文件`lib`放到libhv可搜索路径（如`libhv`根目录下`include`和`lib`）。
+
 附`gitee`上`Windows openssl`已编译好的<https://gitee.com/ithewei/openssl-release.git> 
+（需将`libssl.dll.a改名为ssl.lib`，`libcrypto.dll.a改名为crypto.lib`）
+
+## Q：https/wss连接失败排除步骤
+1、确认是否已开启with-openssl
+
+确认方法如下：
+
+- linux下可使用`ldd libhv.so`，查看动态库依赖项中是否有`libssl.so、libcrypto.so`
+- windows下使用命令行工具`dumpbin /DEPENDENTS libhv.dll`或者图形界面工具`dependency`查看
+- 代码里可打印`hssl_backend()`，如打印`openssl`则表示使用了openssl
+
+2、连接失败后，日志里查看是否有`ssl handshake failed`失败的字样，如有表示开启了SSL，但是握手失败，具体原因可能是服务端开启了验证客户端证书，此时需要调用`hssl_ctx_init`输入有效的证书。
+
+接口定义：
+```c
+typedef struct {
+    const char* crt_file;
+    const char* key_file;
+    const char* ca_file;
+    short       verify_peer;
+    short       endpoint; // 0: server 1: client
+} hssl_ctx_init_param_t;
+
+HV_EXPORT hssl_ctx_t hssl_ctx_init(hssl_ctx_init_param_t* param);
+```
+调用示例：
+```c
+    hssl_ctx_init_param_t param;
+    memset(&param, 0, sizeof(param));
+    param.crt_file = "cert/server.crt";
+    param.key_file = "cert/server.key";
+    if (hssl_ctx_init(&param) == NULL) {
+        fprintf(stderr, "SSL certificate verify failed!\n");
+        return -20;
+    }
+```
 
 ## Q：httpd如何上传、下载文件
 A：上传文件推荐使用`Content-Type: multipart/form-data`，服务端示例见`examples/httpd/handler.h`中的`/upload` ，客户端测试可使用curl命令`bin/curl -v localhost:8080/v1/api/upload -F "file=@LICENSE"`
