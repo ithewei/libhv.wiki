@@ -2,11 +2,11 @@
 
 项目地址：<https://github.com/ithewei/libhv.git>
 
-码云镜像：<https://gitee.com/ithewei/libhv.git>
+码云镜像：<https://gitee.com/libhv/libhv.git>
 
 QQ技术交流群：**739352073**
 
-libhv博客专栏：<https://hewei.blog.csdn.net/category_9866493.html>
+libhv入门教程：<https://hewei.blog.csdn.net/category_9866493.html>
 
 libhv源码分析：<https://blog.csdn.net/qu1993/category_10637982.html>
 
@@ -31,11 +31,14 @@ A：`精妙小巧跨平台，简单实用易上手`
 A：基于event模块实现更多的常见应用层协议，如`MQTT`、`redis`、`kafka`、`mysql`等；
 
 ## Q：libhv性能如何
-A：上面说了，libhv、libevent、libev、libuv几个库是性能是接近的，它们都将非阻塞IO多路复用用到了极致，可使用echo-servers下提供的benchmark.sh简单做个压力测试，在我个人开发机上QPS都在28K左右，不存在量级差距；
-此外libhv中提供的httpd QPS甚至略微超过nginx；
+A：
+- 吞度量测试：在echo-servers目录下有测试脚本，大致结果 `libev = libhv > libuv > libevent = asio = POCO`
+- HTTP压测：相同进程数下，nginx采用默认配置，libhv httpd的QPS约等于nginx的1.5倍
+- 测试步骤：https://gitee.com/libhv/libhv/blob/master/.github/workflows/benchmark.yml
+- Github Action测试结果数据：https://github.com/ithewei/libhv/actions/workflows/benchmark.yml
 
 ## Q：libhv稳定性如何，是否商用
-A：libhv自2018年5月创建，至今已有两年多迭代，400+提交，广泛用于公司IoT和HTTP API服务中，此外QQ群里也是有不少水友成功用在各种项目中，反馈很好；
+A：libhv自2018年5月创建，至今已有三年多迭代，600+提交，广泛用于公司IoT和HTTP API服务中，此外QQ群里也是有不少水友成功用在各种项目中，反馈很好；
 请放心使用，开源且保证长期维护，QQ群里也有很多大神积极解答。
 
 ## Q：libhv如何入门
@@ -56,7 +59,7 @@ A：Windows下编译libhv请先使用`cmake`生成VS工程。
 ## Q：Windows下编译不过
 A：Windows下VS编译最低要求VS2015（包括VS2015）版本，这是因为http模块中使用了一个modern c++ JSON解析库[nlohmann::json](https://github.com/nlohmann/json)，该json库使用方法见<https://github.com/nlohmann/json>
 
-如果实在想使用vs低版本编译的，可以在cmake时关闭使用了`c++11`的模块`WITH_EVPP`、`WITH_HTTP`，只编译base、event等c模块。
+如果想使用vs低版本编译或只使用c语言的，可以在cmake时关闭使用了`c++11`的模块`WITH_EVPP`、`WITH_HTTP`，只编译base、event等c模块。
 
 ## Q：Windows下链接不过
 A: Windows下cmake生成vs工程，打开`hv.sln`编译后会生成`头文件include/hv、静态库lib/hv_static.lib和动态库lib/hv.dll`，所以有动态库和静态库两种链库方式：
@@ -124,6 +127,7 @@ typedef struct {
     const char* crt_file;
     const char* key_file;
     const char* ca_file;
+    const char* ca_path;
     short       verify_peer;
     short       endpoint; // 0: server 1: client
 } hssl_ctx_init_param_t;
@@ -143,9 +147,15 @@ HV_EXPORT hssl_ctx_t hssl_ctx_init(hssl_ctx_init_param_t* param);
 ```
 
 ## Q：httpd如何上传、下载文件
-A：上传文件推荐使用`Content-Type: multipart/form-data`，服务端示例见`examples/httpd/handler.h`中的`/upload` ，客户端测试可使用curl命令`bin/curl -v localhost:8080/upload -F "file=@LICENSE"`
-(传输文件一般使用form-data格式，使用json传输二进制文件需要base64编码成可打印文本，3字节变4字节增加了负载；对于大文件分片传输可自行百度HTTP头`Range`的使用)
-下载文件就不用多说了，web服务器本身就是文件服务器，httpd中已实现了web服务器，类似于`curl http://ip:port/index.html`，下载文件`curl http://ip:port/path/to/filename`响应中的body即是文件内容
+A:
+上传文件：
+- 只上传文件，设置`Content-Type`，如`image/jpeg`，将文件内容读入body即可，见`HttpMessage::File`接口；
+- 上传文件+其它参数，推荐使用formdata格式，即`Content-Type: multipart/form-data`，见`HttpMessage::UploadFormFile`接口；
+- 如不得不使用json格式，需将二进制文件base64编码；
+
+下载文件：
+- httpd服务自带静态资源服务，访问对应url接口，即`wget http://ip:port/path/to/filename`
+- 下载大文件推荐使用Range头分片请求，具体参考[examples/wget.cpp](https://gitee.com/libhv/libhv/blob/master/examples/wget.cpp)
 
 ## Q：c++已经跨平台，base模块为何要封装跨平台操作
 A：
