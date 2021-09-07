@@ -17,6 +17,7 @@ A：
 - libuv是nodejs的c底层库，最先也是由libevent+对Windows IOCP支持，后来才改写自成一体，同时实现了管道、文件的异步读写，很强大，但结构体比较多，封装比较深；
 - libhv本身是参考了libevent、libev、libuv的实现思路，它们的核心都是事件循环（即在一个事件循环中处理IO、定时器等事件），但提供的接口最为精简，API接近原生系统调用，最容易上手；
 - 具体这几个库的写法比较见<https://github.com/ithewei/libhv/tree/master/echo-servers>
+- 此外libhv支持心跳、转发、拆包、多线程安全write和close等特性，提供了HTTP、WebSocket等协议实现；
 - 当然这几个库的性能是接近的，都将非阻塞IO多路复用用到了极致
 - 更详细介绍见[国产开源库libhv为何能被awesome-c和awesome-cpp收录](https://hewei.blog.csdn.net/article/details/104920336)
 
@@ -44,11 +45,32 @@ A：libhv自2018年5月创建，至今已有三年多迭代，600+提交，广�
 ## Q：libhv如何入门
 A：
 - 建议先从运行项目根目录下`getting_started.sh`脚本开始， 你会被libhv的httpd所展示的便利性所吸引；
+- 阅读libhv入门教程：<https://hewei.blog.csdn.net/category_9866493.html>
 - 看`unittest`和`examples`下的示例代码；
 - 源码阅读推荐路线`base->event->http`；
 
 ## Q：libhv如何使用
 A：libhv可通过`Makefile`或`cmake`编译出动态库和静态库，`make install`后包含相关头文件（base模块下头文件比较分散，可直接`#include "hv.h"`）和链接库文件即可使用；当然libhv模块划分清晰，低耦合，你也可以直接把源文件拿到自己项目中去编译，如日志功能`hlog.h`和`hlog.c`就可以直接拿去用。
+
+## Q：libhv如何交叉编译
+A：以ubuntu下编译arm为例：
+
+Makefile方式：
+```
+sudo apt install gcc-arm-linux-gnueabi g++-arm-linux-gnueabi # ubuntu
+export CROSS_COMPILE=arm-linux-gnueabi-
+./configure
+make clean
+make libhv
+```
+cmake方式：
+```
+mkdir build
+cd build
+cmake .. -DCMAKE_C_COMPILER=arm-linux-gnueabi-gcc -DCMAKE_CXX_COMPILER=arm-linux-gnueabi-g++
+cmake --build . --target libhv libhv_static
+```
+更多编译平台和编译选项介绍见[BUILD.md](https://gitee.com/libhv/libhv/blob/master/BUILD.md)
 
 ## Q：libhv在Windows下如何编译
 A：Windows下编译libhv请先使用`cmake`生成VS工程。
@@ -156,6 +178,16 @@ A:
 下载文件：
 - httpd服务自带静态资源服务，访问对应url接口，即`wget http://ip:port/path/to/filename`
 - 下载大文件推荐使用Range头分片请求，具体参考[examples/wget.cpp](https://gitee.com/libhv/libhv/blob/master/examples/wget.cpp)
+
+## Q: http如何异步响应
+A：编写http服务端，强烈建议通读[examples/httpd](https://gitee.com/libhv/libhv/tree/master/examples/httpd)，里面有你想要的一切
+
+- 异步响应参考`/async`;
+- 定时响应参考`Handler::setTimeout`;
+- json响应参考`Handler::json`;
+- formdata响应参考`Handler::form`;
+- urlencoded响应参考`Handler::kv`;
+- restful风格参考`Handler::restful`
 
 ## Q：c++已经跨平台，base模块为何要封装跨平台操作
 A：
