@@ -10,6 +10,10 @@ libhv入门教程：<https://hewei.blog.csdn.net/category_9866493.html>
 
 libhv源码分析：<https://blog.csdn.net/qu1993/category_10637982.html>
 
+## Q：libhv名称由来
+A：`libhv`是一个类似于`libevent、libev、libuv`的跨平台网络库，提供了带非阻塞IO和定时器的事件循环。
+`libhv`的名称也正是继承此派，寓意高性能的事件循环`High-performance event loop library`。
+
 ## Q：libhv和libevent、libev、libuv有什么不同
 A：
 - libevent最为古老、有历史包袱，bufferevent虽为精妙，却也难以上手；
@@ -17,8 +21,8 @@ A：
 - libuv是nodejs的c底层库，最先也是由libevent+对Windows IOCP支持，后来才改写自成一体，同时实现了管道、文件的异步读写，很强大，但结构体比较多，封装比较深；
 - libhv本身是参考了libevent、libev、libuv的实现思路，它们的核心都是事件循环（即在一个事件循环中处理IO、定时器等事件），但提供的接口最为精简，API接近原生系统调用，最容易上手；
 - 具体这几个库的写法比较见<https://github.com/ithewei/libhv/tree/master/echo-servers>
-- 此外libhv支持心跳、转发、拆包、多线程安全write和close等特性，提供了HTTP、WebSocket等协议实现；
-- 当然这几个库的性能是接近的，都将非阻塞IO多路复用用到了极致
+- 此外libhv集成了SSL/TLS加密通信，支持心跳、转发、拆包、多线程安全write和close等特性，提供了HTTP、WebSocket等协议实现；
+- 当然这几个库的性能是接近的，都将非阻塞IO多路复用用到了极致；
 - 更详细介绍见[国产开源库libhv为何能被awesome-c和awesome-cpp收录](https://hewei.blog.csdn.net/article/details/104920336)
 
 ## Q：libhv的定位
@@ -168,15 +172,16 @@ HV_EXPORT hssl_ctx_t hssl_ctx_init(hssl_ctx_init_param_t* param);
     }
 ```
 
-## Q：httpd如何上传、下载文件
+## Q：http如何上传、下载文件
 A:
+
 上传文件：
 - 只上传文件，设置`Content-Type`，如`image/jpeg`，将文件内容读入body即可，见`HttpMessage::File`接口；
 - 上传文件+其它参数，推荐使用formdata格式，即`Content-Type: multipart/form-data`，见`HttpMessage::UploadFormFile`接口；
 - 如不得不使用json格式，需将二进制文件base64编码；
 
 下载文件：
-- httpd服务自带静态资源服务，访问对应url接口，即`wget http://ip:port/path/to/filename`
+- httpd服务自带静态资源服务，设置`document_root`，即可通过url下载该目录下的文件，如`wget http://ip:port/path/to/filename`
 - 下载大文件推荐使用Range头分片请求，具体参考[examples/wget.cpp](https://gitee.com/libhv/libhv/blob/master/examples/wget.cpp)
 
 ## Q: http如何异步响应
@@ -188,6 +193,83 @@ A：编写http服务端，强烈建议通读[examples/httpd](https://gitee.com/l
 - formdata响应参考`Handler::form`;
 - urlencoded响应参考`Handler::kv`;
 - restful风格参考`Handler::restful`
+
+## Q: TCP如何处理沾包分包
+A：libhv提供了设置拆包接口，c接口见`hio_set_unpack`，c++接口见`SocketChannel::setUnpack`，支持`固定包长、分隔符、头部长度字段`三种常见的拆包方式，调用该接口设置拆包规则后，内部会根据拆包规则处理粘包与分包，保证回调上来的是完整的一包数据，大大节省了上层处理粘包与分包的成本，该接口具体定义如下：
+```c
+typedef enum {
+    UNPACK_BY_FIXED_LENGTH  = 1,    // 根据固定长度拆包
+    UNPACK_BY_DELIMITER     = 2,    // 根据分隔符拆包，如常见的“\r\n”
+    UNPACK_BY_LENGTH_FIELD  = 3,    // 根据头部长度字段拆包
+} unpack_mode_e;
+
+#define DEFAULT_PACKAGE_MAX_LENGTH  (1 << 21)   // 2M
+
+// UNPACK_BY_DELIMITER
+#define PACKAGE_MAX_DELIMITER_BYTES 8
+
+// UNPACK_BY_LENGTH_FIELD
+typedef enum {
+    ENCODE_BY_VARINT        = 1,                // varint编码
+    ENCODE_BY_LITTEL_ENDIAN = LITTLE_ENDIAN,    // 小端编码
+    ENCODE_BY_BIG_ENDIAN    = BIG_ENDIAN,       // 大端编码
+} unpack_coding_e;
+
+typedef struct unpack_setting_s {
+    unpack_mode_e   mode; // 拆包模式
+    unsigned int    package_max_length; // 最大包长度限制
+    // UNPACK_BY_FIXED_LENGTH
+    unsigned int    fixed_length; // 固定包长度
+    // UNPACK_BY_DELIMITER
+    unsigned char   delimiter[PACKAGE_MAX_DELIMITER_BYTES]; // 分隔符
+    unsigned short  delimiter_bytes; // 分隔符长度
+    // UNPACK_BY_LENGTH_FIELD
+    unsigned short  body_offset; // body偏移量（即头部长度）real_body_offset = body_offset + varint_bytes - length_field_bytes
+    unsigned short  length_field_offset; // 头部长度字段偏移量
+    unsigned short  length_field_bytes; // 头部长度字段所占字节数
+    unpack_coding_e length_field_coding; // 头部长度字段编码方式，支持varint、大小端三种编码方式，通常使用大端字节序（即网络字节序）
+#ifdef __cplusplus
+    unpack_setting_s() {
+        // Recommended setting:
+        // head = flags:1byte + length:4bytes = 5bytes
+        mode = UNPACK_BY_LENGTH_FIELD;
+        package_max_length = DEFAULT_PACKAGE_MAX_LENGTH;
+        fixed_length = 0;
+        delimiter_bytes = 0;
+        body_offset = 5;
+        length_field_offset = 1;
+        length_field_bytes = 4;
+        length_field_coding = ENCODE_BY_BIG_ENDIAN;
+    }
+#endif
+} unpack_setting_t;
+
+HV_EXPORT void hio_set_unpack(hio_t* io, unpack_setting_t* setting);
+```
+以`ftp`为例（分隔符方式）可以这样设置：
+```c
+unpack_setting_t ftp_unpack_setting;
+memset(&ftp_unpack_setting, 0, sizeof(unpack_setting_t));
+ftp_unpack_setting.package_max_length = DEFAULT_PACKAGE_MAX_LENGTH;
+ftp_unpack_setting.mode = UNPACK_BY_DELIMITER;
+ftp_unpack_setting.delimiter[0] = '\r';
+ftp_unpack_setting.delimiter[1] = '\n';
+ftp_unpack_setting.delimiter_bytes = 2;
+```
+以`mqtt`为例（头部长度字段方式）可以这样设置：
+```c
+unpack_setting_t mqtt_unpack_setting = {
+    .mode = UNPACK_BY_LENGTH_FIELD,
+    .package_max_length = DEFAULT_PACKAGE_MAX_LENGTH,
+    .body_offset = 2,
+    .length_field_offset = 1,
+    .length_field_bytes = 1,
+    .length_field_coding = ENCODE_BY_VARINT,
+};
+```
+具体实现代码在[event/unpack.c](https://github.com/ithewei/libhv/blob/master/event/unpack.c)中，在内部`readbuf`的基础上直接原地拆包与组包，基本做到零拷贝，比抛给上层处理更高效，感兴趣的可以研究一下。
+
+具体示例可参考[examples/jsonrpc](https://github.com/ithewei/libhv/tree/master/examples/jsonrpc)、[examples/protorpc](https://github.com/ithewei/libhv/tree/master/examples/protorpc)
 
 ## Q：c++已经跨平台，base模块为何要封装跨平台操作
 A：
