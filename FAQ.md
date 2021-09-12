@@ -61,7 +61,7 @@ A：以ubuntu下编译arm为例：
 
 Makefile方式：
 ```shell
-sudo apt install gcc-arm-linux-gnueabi g++-arm-linux-gnueabi # ubuntu
+sudo apt install gcc-arm-linux-gnueabi g++-arm-linux-gnueabi
 export CROSS_COMPILE=arm-linux-gnueabi-
 ./configure
 make clean
@@ -137,15 +137,15 @@ A：Windows下请自行下载或编译`openssl`，将`openssl`头文件`include`
 （需将`libssl.dll.a改名为ssl.lib`，`libcrypto.dll.a改名为crypto.lib`）
 
 ## Q：https/wss连接失败排除步骤
-1、确认是否已开启with-openssl
+1、确认是否已集成`SSL/TLS`库
 
-确认方法如下：
+以集成`openssl`为例，确认方法如下：
 
 - linux下可使用`ldd libhv.so`，查看动态库依赖项中是否有`libssl.so、libcrypto.so`
 - windows下使用命令行工具`dumpbin /DEPENDENTS hv.dll`或者图形界面工具`dependency`查看
-- 代码里可打印`hssl_backend()`，如打印`openssl`则表示使用了openssl
+- 代码里可打印`hssl_backend()`，如打印`openssl`则表示使用了`openssl`
 
-2、连接失败后，日志里查看是否有`ssl handshake failed`失败的字样，如有表示开启了SSL，但是握手失败，具体原因可能是服务端开启了验证客户端证书，此时需要调用`hssl_ctx_init`输入有效的证书。
+2、连接失败后，日志里查看是否有`ssl handshake failed`失败的字样，如有表示开启了SSL，但是握手失败，具体原因可能是对端开启了证书验证，需要调用`hssl_ctx_init`输入有效的证书。
 
 接口定义：
 ```c
@@ -155,7 +155,7 @@ typedef struct {
     const char* ca_file;
     const char* ca_path;
     short       verify_peer;
-    short       endpoint; // 0: server 1: client
+    short       endpoint;
 } hssl_ctx_init_param_t;
 
 HV_EXPORT hssl_ctx_t hssl_ctx_init(hssl_ctx_init_param_t* param);
@@ -194,8 +194,8 @@ A：编写http服务端，强烈建议通读[examples/httpd](https://gitee.com/l
 - urlencoded响应参考`Handler::kv`;
 - restful风格参考`Handler::restful`
 
-## Q: TCP如何处理沾包分包
-A：libhv提供了设置拆包接口，c接口见`hio_set_unpack`，c++接口见`SocketChannel::setUnpack`，支持`固定包长、分隔符、头部长度字段`三种常见的拆包方式，调用该接口设置拆包规则后，内部会根据拆包规则处理粘包与分包，保证回调上来的是完整的一包数据，大大节省了上层处理粘包与分包的成本，该接口具体定义如下：
+## Q: TCP如何处理粘包与分包
+A：libhv提供了设置拆包规则接口，c接口见`hio_set_unpack`，c++接口见`SocketChannel::setUnpack`，支持`固定包长、分隔符、头部长度字段`三种常见的拆包方式，调用该接口设置拆包规则后，内部会根据拆包规则处理粘包与分包，保证回调上来的是完整的一包数据，大大节省了上层处理粘包与分包的成本，该接口具体定义如下：
 ```c
 typedef enum {
     UNPACK_BY_FIXED_LENGTH  = 1,    // 根据固定长度拆包
