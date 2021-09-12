@@ -16,12 +16,12 @@ A：`libhv`是一个类似于`libevent、libev、libuv`的跨平台网络库，�
 
 ## Q：libhv和libevent、libev、libuv有什么不同
 A：
-- libevent最为古老、有历史包袱，bufferevent虽为精妙，却也难以上手；
+- libevent最为古老、有历史包袱，bufferevent虽为精妙，却也难以理解使用；
 - libev可以说是libevent的简化版，代码极为精简，但宏定义用的过多，代码可读性不强，且在Windows上实现不佳；
-- libuv是nodejs的c底层库，最先也是由libevent+对Windows IOCP支持，后来才改写自成一体，同时实现了管道、文件的异步读写，很强大，但结构体比较多，封装比较深；
+- libuv是nodejs的c底层库，最先也是由libevent+对Windows IOCP支持，后来才改写自成一体，同时实现了管道、文件的异步读写，很强大，但结构体比较多，封装比较深，`uv_write`个人感觉难用；
 - libhv本身是参考了libevent、libev、libuv的实现思路，它们的核心都是事件循环（即在一个事件循环中处理IO、定时器等事件），但提供的接口最为精简，API接近原生系统调用，最容易上手；
 - 具体这几个库的写法比较见<https://github.com/ithewei/libhv/tree/master/echo-servers>
-- 此外libhv集成了SSL/TLS加密通信，支持心跳、转发、拆包、多线程安全write和close等特性，提供了HTTP、WebSocket等协议实现；
+- 此外libhv集成了SSL/TLS加密通信，支持心跳、转发、拆包、多线程安全write和close等特性，实现了HTTP、WebSocket等协议；
 - 当然这几个库的性能是接近的，都将非阻塞IO多路复用用到了极致；
 - 更详细介绍见[国产开源库libhv为何能被awesome-c和awesome-cpp收录](https://hewei.blog.csdn.net/article/details/104920336)
 
@@ -60,7 +60,7 @@ A：libhv可通过`Makefile`或`cmake`编译出动态库和静态库，`make ins
 A：以ubuntu下编译arm为例：
 
 Makefile方式：
-```
+```shell
 sudo apt install gcc-arm-linux-gnueabi g++-arm-linux-gnueabi # ubuntu
 export CROSS_COMPILE=arm-linux-gnueabi-
 ./configure
@@ -68,7 +68,7 @@ make clean
 make libhv
 ```
 cmake方式：
-```
+```shell
 mkdir build
 cd build
 cmake .. -DCMAKE_C_COMPILER=arm-linux-gnueabi-gcc -DCMAKE_CXX_COMPILER=arm-linux-gnueabi-g++
@@ -142,7 +142,7 @@ A：Windows下请自行下载或编译`openssl`，将`openssl`头文件`include`
 确认方法如下：
 
 - linux下可使用`ldd libhv.so`，查看动态库依赖项中是否有`libssl.so、libcrypto.so`
-- windows下使用命令行工具`dumpbin /DEPENDENTS libhv.dll`或者图形界面工具`dependency`查看
+- windows下使用命令行工具`dumpbin /DEPENDENTS hv.dll`或者图形界面工具`dependency`查看
 - 代码里可打印`hssl_backend()`，如打印`openssl`则表示使用了openssl
 
 2、连接失败后，日志里查看是否有`ssl handshake failed`失败的字样，如有表示开启了SSL，但是握手失败，具体原因可能是服务端开启了验证客户端证书，此时需要调用`hssl_ctx_init`输入有效的证书。
@@ -167,7 +167,7 @@ HV_EXPORT hssl_ctx_t hssl_ctx_init(hssl_ctx_init_param_t* param);
     param.crt_file = "cert/server.crt";
     param.key_file = "cert/server.key";
     if (hssl_ctx_init(&param) == NULL) {
-        fprintf(stderr, "SSL certificate verify failed!\n");
+        fprintf(stderr, "hssl_ctx_init failed!\n");
         return -20;
     }
 ```
