@@ -176,9 +176,9 @@ HV_EXPORT hssl_ctx_t hssl_ctx_init(hssl_ctx_init_param_t* param);
 A:
 
 上传文件：
-- 只上传文件，设置`Content-Type`，如`image/jpeg`，将文件内容读入body即可，见`HttpMessage::File`接口；
-- 上传文件+其它参数，推荐使用formdata格式，即`Content-Type: multipart/form-data`，见`HttpMessage::UploadFormFile`接口；
-- 如不得不使用json格式，需将二进制文件base64编码；
+- 只上传文件，设置`Content-Type`，如`image/jpeg`，将文件内容读入body即可，见`HttpMessage::File、requests::uploadFile`接口；
+- 上传文件+其它参数，推荐使用formdata格式，即`Content-Type: multipart/form-data`，见`HttpMessage::FormFile、requests::uploadFormFile`接口；
+- 如不得不使用json格式，需将二进制文件base64编码后赋值给body；
 
 下载文件：
 - httpd服务自带静态资源服务，设置`document_root`，即可通过url下载该目录下的文件，如`wget http://ip:port/path/to/filename`
