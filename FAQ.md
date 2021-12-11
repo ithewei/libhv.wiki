@@ -1,6 +1,6 @@
 Libhv is a cross-platform c/c++ networking library for developing TCP/UDP/SSL/HTTP/WebSocket client/server.
 
-## Q: The origin of libhv name
+## Q: The name of libhv
 Like libevent, libev, and libuv, libhv provides event-loop with non-blocking IO and timer, but simpler api and richer protocols.<br>
 The name of `libhv` is also inherited from this, implying `High-performance event loop library`.
 
