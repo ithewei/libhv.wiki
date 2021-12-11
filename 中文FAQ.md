@@ -33,7 +33,8 @@ A：`精妙小巧跨平台，简单实用易上手`
 - 不妨勇敢的说，[libhv是c++编写HTTP API服务端/客户端最简单的库，没有之一](https://hewei.blog.csdn.net/article/details/104055509)
 
 ##  Q：libhv的发展规划
-A：基于event模块实现更多的常见应用层协议，如`MQTT`、`redis`、`kafka`、`mysql`等；
+A：基于event模块实现更多的常见应用层协议，如`MQTT`、`redis`、`kafka`、`mysql`等；<br>
+更多发展规划详见[docs/PLAN.md](https://github.com/ithewei/libhv/blob/master/docs/PLAN.md)
 
 ## Q：libhv性能如何
 A：
@@ -43,14 +44,14 @@ A：
 - Github Action测试结果数据：https://github.com/ithewei/libhv/actions/workflows/benchmark.yml
 
 ## Q：libhv稳定性如何，是否商用
-A：libhv自2018年5月创建，至今已有三年多迭代，600+提交，广泛用于公司IoT和HTTP API服务中，此外QQ群里也是有不少水友成功用在各种项目中，反馈很好；
+A：libhv自2018年5月创建，至今已有三年多迭代，700+提交，广泛用于公司IoT和HTTP API服务中，此外QQ群里也是有不少水友成功用在各种项目中，反馈很好；
 请放心使用，开源且保证长期维护，QQ群里也有很多大神积极解答。
 
 ## Q：libhv如何入门
 A：
 - 建议先从运行项目根目录下`getting_started.sh`脚本开始， 你会被libhv的httpd所展示的便利性所吸引；
 - 阅读libhv入门教程：<https://hewei.blog.csdn.net/category_9866493.html>
-- 看`unittest`和`examples`下的示例代码；
+- 看`examples`下的示例代码；
 - 源码阅读推荐路线`base->event->http`；
 
 ## Q：libhv如何使用
@@ -125,7 +126,7 @@ bin/curl -v https://localhost:8443
 # curl -v https://127.0.0.1:8443 --insecure
 ```
 
-https代码示例可以参考[examples/http_server_test.cpp](https://gitee.com/libhv/libhv/blob/master/examples/http_server_test.cpp)中`TEST_HTTPS`相关内容
+https代码示例可以参考[examples/http_server_test.cpp](https://gitee.com/libhv/libhv/blob/master/examples/http_server_test.cpp)中`TEST_HTTPS`相关内容<br>
 wss代码示例可以参考[examples/websocket_server_test.cpp](https://gitee.com/libhv/libhv/blob/master/examples/websocket_server_test.cpp)中`TEST_WSS`相关内容
 
 当然你也可以用`nginx`做`https`代理。
