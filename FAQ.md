@@ -119,7 +119,7 @@ Download file:
 - httpd service comes with static resource service, set `document_root`, you can download files in this directory through url, such as `wget http://ip:port/path/to/filename`
 - For downloading large file, it is recommended to use Range header fragmentation request. For details, please refer to [examples/wget.cpp](https://github.com/ithewei/libhv/blob/master/examples/wget.cpp)
 
-## Q: How HTTP responds asynchronously？
+## Q: How to respond asynchronously by HTTP？
 To write an http server, it is strongly recommended to read through [examples/httpd](https://github.com/ithewei/libhv/tree/master/examples/httpd), there is everything you want.
 
 - async refer to `/async`;
