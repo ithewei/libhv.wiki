@@ -195,6 +195,56 @@ A：编写http服务端，强烈建议通读[examples/httpd](https://gitee.com/l
 - urlencoded响应参考`Handler::kv`;
 - restful风格参考`Handler::restful`
 
+```cpp
+// 同步handler: 适用于非阻塞型的快速响应
+typedef std::function<int(HttpRequest* req, HttpResponse* resp)>                            http_sync_handler;
+// 异步handler: 适用于耗时处理和响应
+typedef std::function<void(const HttpRequestPtr& req, const HttpResponseWriterPtr& writer)> http_async_handler;
+// 类似nodejs koa的ctx handler: 兼容以上两种handler的最新写法，可在回调里自己决定同步响应还是异步响应
+typedef std::function<int(const HttpContextPtr& ctx)>                                       http_ctx_handler;
+```
+因为历史兼容原因，同时保留支持以上三种格式的`handler`，用户可根据自己的业务和接口耗时选择合适的`handler`，如果使用的较新版`libhv`，推荐使用带`HttpContext`参数的`http_ctx_handler`。
+
+三种`handler`的等同写法见：
+```cpp
+    // 同步handler: 回调函数运行在IO线程
+    router.POST("/echo", [](HttpRequest* req, HttpResponse* resp) {
+        resp->content_type = req->content_type;
+        resp->body = req->body;
+        return 200;
+    });
+
+    // 异步handler：回调函数运行在hv::async全局线程池
+    router.POST("/echo", [](const HttpRequestPtr& req, const HttpResponseWriterPtr& writer) {
+        writer->Begin();
+        writer->WriteStatus(HTTP_STATUS_OK);
+        writer->WriteHeader("Content-Type", req->GetHeader("Content-Type"));
+        writer->WriteBody(req->body);
+        writer->End();
+    });
+
+    // 带HttpContext参数的handler是兼容同步/异步handler的最新写法，推荐使用
+    // 回调函数运行在IO线程，可通过hv::async丢到全局线程池处理，或者自己的消费者线程/线程池
+    // HttpContext里包含了HttpRequest和HttpResponseWriter成员变量，参照nodejs koa提供了一系列操作HttpRequest和HttpResponse的成员函数，写法更加简洁
+    router.POST("/echo", [](const HttpContextPtr& ctx) {
+        return ctx->send(ctx->body(), ctx->type());
+    });
+
+    router.POST("/echo", [](const HttpContextPtr& ctx) {
+        // demo演示丢到hv::async全局线程池处理，实际使用推荐丢到自己的消费者线程/线程池
+        hv::async([ctx]() {
+            ctx->send(ctx->body(), ctx->type());
+        });
+        return 0;
+    });
+```
+**Tips:**
+
+- `std::async`在不同c++运行库下有着不同的实现，有的是线程池，有的就是当场另起一个线程，而且返回值析构时也会阻塞等待，不推荐使用，可以使用`hv::async`代替（需要#`include “hasync.h”`），可以通过`hv::async::startup`配置全局线程池的最小线程数、最大线程数、最大空闲时间，`hv::async::cleanup`用于销毁全局线程池；
+- 关于是否需要丢到消费者线程处理请求的考量：在并发不高的场景，通过设置`worker_threads`起多线程就可以满足了，不能满足的（并发很高不能容忍阻塞后面请求、handler回调里耗时秒级以上）才考虑将`HttpContextPtr`丢到消费者线程池处理；
+- 关于大文件的发送可以参考 [examples/httpd](https://gitee.com/libhv/libhv/blob/master/examples/httpd/handler.cpp) 里的`largeFileHandler`，单独起线程`循环读文件->发送`，但是要注意做好流量控制，因为磁盘IO总是快于网络IO的，或者对方接受过慢，都会导致发送数据积压在发送缓存里，耗费大量内存，示例里是通过判断`WriteBody`返回值调整`sleep`睡眠时间从而控制发送速度的，当然你也可以通过`hio_fd(ctx->writer->io())`获取到套接字，设置成阻塞来发；或者设置`ctx->writer->onwrite`监听写完成事件统计写数据来决定是否继续发送；或者通过`hio_write_bufsize`获取当前写缓存积压字节数来决定是否继续发送；
+- 关于发送事先不知道长度的实时流数据，可以通过`chunked`方式，回调里基本流程是`Begin -> EndHeaders("Transfer-Encoding", "chunked") -> WriteChunked -> WriteChunked -> ... -> End`
+
 ## Q: TCP如何处理粘包与分包
 A：libhv提供了设置拆包规则接口，c接口见`hio_set_unpack`，c++接口见`SocketChannel::setUnpack`，支持`固定包长、分隔符、头部长度字段`三种常见的拆包方式，调用该接口设置拆包规则后，内部会根据拆包规则处理粘包与分包，保证回调上来的是完整的一包数据，大大节省了上层处理粘包与分包的成本，该接口具体定义如下：
 ```c
