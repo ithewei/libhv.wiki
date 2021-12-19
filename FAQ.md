@@ -130,16 +130,16 @@ To write an http server, it is strongly recommended to read through [examples/ht
 - restful refer to `Handler::restful`
 
 ```cpp
-// 同步handler: 适用于非阻塞型的快速响应
+// sync handler
 typedef std::function<int(HttpRequest* req, HttpResponse* resp)>                            http_sync_handler;
-// 异步handler: 适用于耗时处理和响应
+// async handler
 typedef std::function<void(const HttpRequestPtr& req, const HttpResponseWriterPtr& writer)> http_async_handler;
-// 类似nodejs koa的ctx handler: 兼容以上两种handler的最新写法，可在回调里自己决定同步响应还是异步响应
+// Similar to nodejs koa's ctx handler: Compatible with the latest writing of the above two handlers, you can decide whether to respond synchronously or asynchronously in the callback.
 typedef std::function<int(const HttpContextPtr& ctx)>                                       http_ctx_handler;
 ```
-因为历史兼容原因，同时保留支持以上三种格式的`handler`，用户可根据自己的业务和接口耗时选择合适的`handler`，如果使用的较新版`libhv`，推荐使用带`HttpContext`参数的`http_ctx_handler`。
+Because of historical compatibility reasons, while retaining the `handler` that supports the above three formats, users can choose the appropriate `handler` according to their business and interface time-consuming. If you are using a newer version of `libhv`, it is recommended to use the `HttpContext` parameter The `http_ctx_handler`.
 
-三种`handler`的等同写法见：
+See the equivalent writing of the three `handler`:
 ```cpp
     // sync handler: run on IO thread
     router.POST("/echo", [](HttpRequest* req, HttpResponse* resp) {
@@ -176,7 +176,7 @@ typedef std::function<int(const HttpContextPtr& ctx)>                           
 
 - `std::async` has different implementations under different C++ runtime libraries, some are thread pools, some are to start a new thread on the spot, and the return value will also be blocked while waiting, not recommended, you can use `hv ::async` instead (requires #`include “hasync.h”`), you can configure the minimum number of threads, the maximum number of threads, and the maximum idle time of the global thread pool through `hv::async::startup`, `hv:: async::cleanup` is used to destroy the global thread pool;
 - Regarding the consideration of whether it needs to be thrown into the consumer thread to process the request: In a scenario where the concurrency is not high, multithreading can be satisfied by setting `worker_threads`. It takes more than seconds) to consider throwing `HttpContextPtr` to the consumer thread pool for processing;
-- For the sending of large files, please refer to `largeFileHandler` in [examples/httpd](https://gitee.com/libhv/libhv/blob/master/examples/httpd/handler.cpp), and read the thread separately. File -> Send`, but pay attention to flow control, because disk IO is always faster than network IO, or the other party's reception is too slow, which will cause the sent data to be backlogged in the sending cache, consuming a lot of memory. In the example, it is judged The return value of `WriteBody` adjusts the sleep time of `sleep` to control the sending speed. Of course, you can also get the socket through `hio_fd(ctx->writer->io())` and set it to block to send; or set `ctx->writer->onwrite` monitors the write completion event statistics write data to decide whether to continue sending; or through `hio_write_bufsize` to obtain the current write buffer backlog bytes to decide whether to continue sending;
+- For the sending of large files, please refer to `largeFileHandler` in [examples/httpd](https://github.com/libhv/libhv/blob/master/examples/httpd/handler.cpp), and read the thread separately. File -> Send`, but pay attention to flow control, because disk IO is always faster than network IO, or the other party's reception is too slow, which will cause the sent data to be backlogged in the sending cache, consuming a lot of memory. In the example, it is judged The return value of `WriteBody` adjusts the sleep time of `sleep` to control the sending speed. Of course, you can also get the socket through `hio_fd(ctx->writer->io())` and set it to block to send; or set `ctx->writer->onwrite` monitors the write completion event statistics write data to decide whether to continue sending; or through `hio_write_bufsize` to obtain the current write buffer backlog bytes to decide whether to continue sending;
 - For sending real-time stream data whose length is not known in advance, you can use the `chunked` method. The basic flow in the callback is `Begin -> EndHeaders("Transfer-Encoding", "chunked") -> WriteChunked -> WriteChunked -> .. . -> End`
 
 ## Q: How to handle TCP streaming?
