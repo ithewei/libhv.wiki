@@ -79,7 +79,9 @@ cmake --build . --target libhv libhv_static
 
 ## Q：libhv在Windows下如何编译
 A：Windows下编译libhv请先使用`cmake`生成VS工程。
+
 附VS各版本下载地址[VS2008 ~ VS2019下载地址](https://hewei.blog.csdn.net/article/details/102487918)
+
 [cmake官网](https://cmake.org/download/)下载过慢的可以到`gitee`下载`cmake release`包<https://gitee.com/ithewei/cmake-release>
 <font color=red>cmake不会使用的请自行百度</font>
 
@@ -93,6 +95,7 @@ A: Windows下cmake生成vs工程，打开`hv.sln`编译后会生成`头文件inc
 
 ### 1、动态导入库hv.lib + 动态库hv.dll
 方案一：工程-> 属性 -> Linker -> Input -> Addtional Dependencies 加 `hv.lib`
+
 方案二：代码里添加`#pragma comment(lib, "hv.lib")`
 	
 ### 2、静态库声明宏HV_STATICLIB + 静态库hv_static.lib
@@ -242,7 +245,7 @@ typedef std::function<int(const HttpContextPtr& ctx)>                           
 
 - `std::async`在不同c++运行库下有着不同的实现，有的是线程池，有的就是当场另起一个线程，而且返回值析构时也会阻塞等待，不推荐使用，可以使用`hv::async`代替（需要#`include “hasync.h”`），可以通过`hv::async::startup`配置全局线程池的最小线程数、最大线程数、最大空闲时间，`hv::async::cleanup`用于销毁全局线程池；
 - 关于是否需要丢到消费者线程处理请求的考量：在并发不高的场景，通过设置`worker_threads`起多线程就可以满足了，不能满足的（并发很高不能容忍阻塞后面请求、handler回调里耗时秒级以上）才考虑将`HttpContextPtr`丢到消费者线程池处理；
-- 关于大文件的发送可以参考 [examples/httpd](https://gitee.com/libhv/libhv/blob/master/examples/httpd/handler.cpp) 里的`largeFileHandler`，单独起线程`循环读文件->发送`，但是要注意做好流量控制，因为磁盘IO总是快于网络IO的，或者对方接受过慢，都会导致发送数据积压在发送缓存里，耗费大量内存，示例里是通过判断`WriteBody`返回值调整`sleep`睡眠时间从而控制发送速度的，当然你也可以通过`hio_fd(ctx->writer->io())`获取到套接字，设置成阻塞来发；或者设置`ctx->writer->onwrite`监听写完成事件统计写数据来决定是否继续发送；或者通过`hio_write_bufsize`获取当前写缓存积压字节数来决定是否继续发送；
+- 关于大文件的发送可以参考 [examples/httpd](https://gitee.com/libhv/libhv/blob/master/examples/httpd/handler.cpp) 里的`largeFileHandler`，单独起线程`循环读文件->发送`，但是要注意做好流量控制，因为磁盘IO总是快于网络IO的，或者对方接受过慢，都会导致发送数据积压在发送缓存里，耗费大量内存，示例里是通过判断`WriteBody`返回值调整`sleep`睡眠时间从而控制发送速度的，当然你也可以通过`ctx->writer->fd()`获取到套接字，设置成阻塞来发；或者设置`ctx->writer->onwrite`监听写完成事件统计写数据来决定是否继续发送；或者通过`ctx->writer->writeBufsize()`获取当前写缓存积压字节数来决定是否继续发送；
 - 关于发送事先不知道长度的实时流数据，可以通过`chunked`方式，回调里基本流程是`Begin -> EndHeaders("Transfer-Encoding", "chunked") -> WriteChunked -> WriteChunked -> ... -> End`
 
 ## Q: TCP如何处理粘包与分包
