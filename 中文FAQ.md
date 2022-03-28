@@ -4,7 +4,7 @@
 
 码云镜像：<https://gitee.com/libhv/libhv.git>
 
-QQ技术交流群：**739352073**
+QQ技术交流群：739352073
 
 libhv入门教程：<https://hewei.blog.csdn.net/category_9866493.html>
 
