@@ -86,9 +86,9 @@ A：Windows下编译libhv请先使用`cmake`生成VS工程。
 <font color=red>cmake不会使用的请自行百度</font>
 
 ## Q：Windows下编译不过
-A：Windows下VS编译最低要求VS2015（包括VS2015）版本，这是因为http模块中使用了一个modern c++ JSON解析库[nlohmann::json](https://github.com/nlohmann/json)，该json库使用方法见<https://github.com/nlohmann/json>
+A：Windows下VS编译最低要求VS2015版本（<font color=red>VS2015要求Update3版本，推荐使用VS2017或更高版本VS</font>），这是因为http模块中使用了一个modern c++ JSON解析库[nlohmann::json](https://github.com/nlohmann/json)，该json库使用方法见 <https://github.com/nlohmann/json>
 
-如果想使用vs低版本编译或只使用c语言的，可以在cmake时关闭使用了`c++11`的模块`WITH_EVPP`、`WITH_HTTP`，只编译base、event等c模块。
+如果想使用vs低版本编译或只使用c语言的，可以在cmake时关闭使用了`c++11`的模块`WITH_EVPP`、`WITH_HTTP`，只编译`base`、`event`等c模块，当然你就不能使用`http`模块的功能了。
 
 ## Q：Windows下链接不过
 A: Windows下cmake生成vs工程，打开`hv.sln`编译后会生成`头文件include/hv、静态库lib/hv_static.lib和动态库lib/hv.dll`，所以有动态库和静态库两种链库方式：
