@@ -8,7 +8,7 @@ QQ技术交流群：739352073
 
 libhv入门教程：<https://hewei.blog.csdn.net/category_9866493.html>
 
-libhv源码分析：<https://blog.csdn.net/qu1993/category_10637982.html>
+libhv源码剖析：<https://hewei.blog.csdn.net/article/details/123295998>
 
 ## Q：libhv名称由来
 A：`libhv`是一个类似于`libevent、libev、libuv`的跨平台网络库，提供了带非阻塞IO和定时器的事件循环。
