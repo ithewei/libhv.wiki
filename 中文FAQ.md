@@ -6,7 +6,7 @@
 
 QQ技术交流群：739352073
 
-libhv入门教程：<https://hewei.blog.csdn.net/category_9866493.html>
+libhv入门教程：<https://hewei.blog.csdn.net/article/details/113733758>
 
 libhv源码剖析：<https://hewei.blog.csdn.net/article/details/123295998>
 
