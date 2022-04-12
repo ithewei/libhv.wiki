@@ -104,6 +104,12 @@ A: Windows下cmake生成vs工程，打开`hv.sln`编译后会生成`头文件inc
 - 工程-> 属性 -> Linker -> Input -> Addtional Dependencies 加 `hv_static.lib` 或
   代码里添加`#pragma comment(lib, "hv_static.lib")`
 
+
+## Q: 如何禁用libhv默认日志
+A：`hlog_disable`：即`logger_set_level(hlog, LOG_LEVEL_SILENT)`，设置日志等级为SILENT。
+
+hlog默认输出到当天日志文件，带truncate功能，不用担心长时间运行磁盘不足，记录了libhv内部的关键信息，方便出错时排查，非必要不建议禁用。
+
 ## Q：如何开启SSL/TLS、https、wss功能
 A：`libhv`中集成了`openssl`来支持`SSL/TLS`加密通信，通过打开`config.mk`或`CMakeList.txt`中`WITH_OPENSSL`选项，编译即可。
 
@@ -175,6 +181,13 @@ HV_EXPORT hssl_ctx_t hssl_ctx_init(hssl_ctx_init_param_t* param);
         return -20;
     }
 ```
+
+## Q：websocket启动不久断链排查
+A：日志里查看是否有`websocket no pong`的错误打印，如有表示对方不支持心跳响应，而`libhv`的`websocket`客户端、服务端都默认开启了应用层心跳检测，即`websocket`的`PING/PONG`帧，一段时间没收到`PONG`帧就会主动断链，可以通过如下方式关闭心跳检测功能来规避。
+
+- `websocket`客户端：`WebSocketClinet::setPingInterval(0);`
+- `websocket`服务端：`WebSocketService::ping_interval = 0;`
+
 
 ## Q：http如何上传、下载文件
 A:
