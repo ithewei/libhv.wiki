@@ -105,7 +105,7 @@ A: Windows下cmake生成vs工程，打开`hv.sln`编译后会生成`头文件inc
   代码里添加`#pragma comment(lib, "hv_static.lib")`
 
 
-## Q: 如何禁用libhv默认日志
+## Q：如何禁用libhv默认日志
 A：`hlog_disable`：即`logger_set_level(hlog, LOG_LEVEL_SILENT)`，设置日志等级为SILENT。
 
 hlog默认输出到当天日志文件，带truncate功能，不用担心长时间运行磁盘不足，记录了libhv内部的关键信息，方便出错时排查，非必要不建议禁用。
