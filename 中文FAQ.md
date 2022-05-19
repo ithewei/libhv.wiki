@@ -185,7 +185,7 @@ HV_EXPORT hssl_ctx_t hssl_ctx_init(hssl_ctx_init_param_t* param);
 ## Q：websocket启动不久断链排查
 A：日志里查看是否有`websocket no pong`的错误打印，如有表示对方不支持心跳响应，而`libhv`的`websocket`客户端、服务端都默认开启了应用层心跳检测，即`websocket`的`PING/PONG`帧，一段时间没收到`PONG`帧就会主动断链，可以通过如下方式关闭心跳检测功能来规避。
 
-- `websocket`客户端：`WebSocketClinet::setPingInterval(0);`
+- `websocket`客户端：`WebSocketClient::setPingInterval(0);`
 - `websocket`服务端：`WebSocketService::ping_interval = 0;`
 
 
@@ -195,11 +195,11 @@ A:
 上传文件：
 - 只上传文件，设置`Content-Type`，如`image/jpeg`，将文件内容读入body即可，见`HttpMessage::File、requests::uploadFile`接口；
 - 上传文件+其它参数，推荐使用formdata格式，即`Content-Type: multipart/form-data`，见`HttpMessage::FormFile、requests::uploadFormFile`接口；
-- 如不得不使用json格式，需将二进制文件base64编码后赋值给body；
+- 如不得不使用json格式，需将二进制文件base64编码后当做普通字符串赋值；
 
 下载文件：
 - httpd服务自带静态资源服务，设置`document_root`，即可通过url下载该目录下的文件，如`wget http://ip:port/path/to/filename`
-- 下载大文件推荐使用Range头分片请求，具体参考[examples/wget.cpp](https://gitee.com/libhv/libhv/blob/master/examples/wget.cpp)
+- 下载大文件推荐使用Range头分片请求，具体参考[examples/wget.cpp](https://gitee.com/libhv/libhv/blob/master/examples/wget.cpp) (内含下载进度、断点续传)
 
 ## Q: http如何异步响应
 A：编写http服务端，强烈建议通读[examples/httpd](https://gitee.com/libhv/libhv/tree/master/examples/httpd)，里面有你想要的一切
