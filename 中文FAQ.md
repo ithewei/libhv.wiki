@@ -193,13 +193,14 @@ A：日志里查看是否有`websocket no pong`的错误打印，如有表示对
 A:
 
 上传文件：
-- 只上传文件，设置`Content-Type`，如`image/jpeg`，将文件内容读入body即可，见`HttpMessage::File、requests::uploadFile`接口；
-- 上传文件+其它参数，推荐使用formdata格式，即`Content-Type: multipart/form-data`，见`HttpMessage::FormFile、requests::uploadFormFile`接口；
+- 只上传文件，设置`Content-Type`，如`image/jpeg`，将文件内容读入body即可，见`requests::uploadFile、HttpMessage::File`接口；
+- 上传文件+其它参数，推荐使用formdata格式，即`Content-Type: multipart/form-data`，见`requests::uploadFormFile、HttpMessage::FormFile`接口；
 - 如不得不使用json格式，需将二进制文件base64编码后当做普通字符串赋值；
 
 下载文件：
-- httpd服务自带静态资源服务，设置`document_root`，即可通过url下载该目录下的文件，如`wget http://ip:port/path/to/filename`
-- 下载大文件推荐使用Range头分片请求，具体参考[examples/wget.cpp](https://gitee.com/libhv/libhv/blob/master/examples/wget.cpp) (内含下载进度、断点续传)
+- httpd服务自带静态资源服务，设置`HttpService::document_root`，即可通过url下载该目录下的文件，如`wget http://ip:port/path/to/filename`；
+- 下载小文件见`requests::downloadFile、HttpMessage::SaveFile、HttpMessage::SaveFormFile`接口；
+- 下载大文件推荐使用Range头分片请求，具体参考[examples/wget.cpp](https://gitee.com/libhv/libhv/blob/master/examples/wget.cpp) (内含下载进度、断点续传)；
 
 ## Q: http如何异步响应
 A：编写http服务端，强烈建议通读[examples/httpd](https://gitee.com/libhv/libhv/tree/master/examples/httpd)，里面有你想要的一切
