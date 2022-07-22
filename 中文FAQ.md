@@ -198,7 +198,7 @@ A:
 - 如不得不使用json格式，需将二进制文件base64编码后当做普通字符串赋值；
 
 下载文件：
-- httpd服务自带静态资源服务，设置`HttpService::document_root`，即可通过url下载该目录下的文件，如`wget http://ip:port/path/to/filename`；
+- 通过`HttpService::Static`接口，即可提供静态资源访问，通过url下载该目录下的文件，如`wget http://ip:port/path/to/filename`；
 - 下载小文件见`requests::downloadFile、HttpMessage::SaveFile、HttpMessage::SaveFormFile`接口；
 - 下载大文件推荐使用Range头分片请求，具体参考[examples/wget.cpp](https://gitee.com/libhv/libhv/blob/master/examples/wget.cpp) (内含下载进度、断点续传)；
 
