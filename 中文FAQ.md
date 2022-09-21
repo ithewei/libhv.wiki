@@ -44,7 +44,7 @@ A：
 - Github Action测试结果数据：https://github.com/ithewei/libhv/actions/workflows/benchmark.yml
 
 ## Q：libhv稳定性如何，是否商用
-A：libhv自2018年5月创建，至今已有三年多迭代，700+提交，广泛用于公司IoT和HTTP API服务中，此外QQ群里也是有不少水友成功用在各种项目中，反馈很好；
+A：libhv自2018年5月创建，至今已有四年多迭代，900+提交，4k+ stars，1k+ QQ群成员，广泛用于公司IoT和HTTP API服务中，此外QQ群里也是有不少水友成功用在各种项目中，反馈很好；
 请放心使用，开源且保证长期维护，QQ群里也有很多大神积极解答。
 
 ## Q：libhv如何入门
@@ -104,6 +104,10 @@ A: Windows下cmake生成vs工程，打开`hv.sln`编译后会生成`头文件inc
 - 工程-> 属性 -> Linker -> Input -> Addtional Dependencies 加 `hv_static.lib` 或
   代码里添加`#pragma comment(lib, "hv_static.lib")`
 
+## Q: Windows下报<winsock2.h>头文件里符号重定义错误
+A：如果在`#include` hv头文件前`#include`了`<windows.h>`，`windows.h`就会`#include <winsock.h>`，而hv里`#include`了`<winsock2.h>`，就会报`socket`相关符号重定义错误。
+
+解决方法是添加`WIN32_LEAN_AND_MEAN`预编译宏，或者先`#include` hv的头文件。
 
 ## Q：如何禁用libhv默认日志
 A：`hlog_disable`：即`logger_set_level(hlog, LOG_LEVEL_SILENT)`，设置日志等级为SILENT。
@@ -111,7 +115,7 @@ A：`hlog_disable`：即`logger_set_level(hlog, LOG_LEVEL_SILENT)`，设置日�
 hlog默认输出到当天日志文件，带truncate功能，不用担心长时间运行磁盘不足，记录了libhv内部的关键信息，方便出错时排查，非必要不建议禁用。
 
 ## Q：如何开启SSL/TLS、https、wss功能
-A：`libhv`中集成了`openssl`来支持`SSL/TLS`加密通信，通过打开`config.mk`或`CMakeList.txt`中`WITH_OPENSSL`选项，编译即可。
+A：`libhv`中集成了`openssl`来支持`SSL/TLS`加密通信，通过打开`./configure --with-openssl`或`cmake -DWITH_OPENSSL=ON`开启`WITH_OPENSSL`选项，编译即可。
 
 Makefile方式：
 ```shell
@@ -188,6 +192,10 @@ A：日志里查看是否有`websocket no pong`的错误打印，如有表示对
 - `websocket`客户端：`WebSocketClient::setPingInterval(0);`
 - `websocket`服务端：`WebSocketService::ping_interval = 0;`
 
+## Q：数据量过大，发送过快，导致断链情况排查
+A：当日志里出现`ERROR write bufsize > xxx, close it!`的字样时，说明写缓存满了，hv内部自动断开了连接。
+
+对于大数据的发送，我们应该做分片和流控，不然带宽不够或者对端接收过慢都会导致内部写缓存堆积，如果不加约束就会导致内存占用过大，所以hv内部对写缓存有个最大限制是16M，可以通过`hio_set_max_write_bufsize`或者`channel->setMaxWriteBufsize`修改该值，当然最正确的方法还是做流控，在`channel->onwrite`回调里，通过`channel->isWriteComplete`判断写完成时再发送下一帧数据，也可以通过`channel->writeBufsize()`获取当前写缓冲数据积压情况做决定。
 
 ## Q：http如何上传、下载文件
 A:
