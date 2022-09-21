@@ -33,7 +33,22 @@ A：`精妙小巧跨平台，简单实用易上手`
 - 不妨勇敢的说，[libhv是c++编写HTTP API服务端/客户端最简单的库，没有之一](https://hewei.blog.csdn.net/article/details/104055509)
 
 ##  Q：libhv的发展规划
-A：基于event模块实现更多的常见应用层协议，如`MQTT`、`redis`、`kafka`、`mysql`等；<br>
+A：
+- 开发`libhv官网`
+- `redis client`：`redis`同步/异步客户端
+- `mysql client`：`mysql`同步/异步客户端（虽然我不太赞成使用`c/c++`开发数据库`CURD`业务）
+- `async DNS`：异步`DNS`（自实现或者接入`cares`）
+- 绑定到其它语言，如`lua、js、python`，可以使用脚本开发业务逻辑
+- `hrpc `：基于`libhv`实现`RPC`框架，兼容`grpc`、`thrift`协议（注：简单的`rpc`实现可以参考 [examples目录](https://github.com/ithewei/libhv/tree/master/examples) 下的 [jsonrpc](https://github.com/ithewei/libhv/tree/master/examples/jsonrpc)，[protorpc](https://github.com/ithewei/libhv/tree/master/examples/protorpc)，当然一个完善的`RPC`框架涉及`IDL`自动生成各种语言的脚手架、服务注册与发现、负载均衡、重试、熔断、限流等，推荐看 [brpc的文档]( https://github.com/apache/incubator-brpc/tree/master/docs/cn)，能学到很多，目前能满足多语言版本的成熟`RPC`框架也就`grpc`、`thrift`）
+- `rudp`: 可靠`UDP`（目前接入了`KCP`，后续可能接入`FEC、QUIC`）
+- `io_uring`：接入`io_uring`尝鲜
+- `coroutine`：协程，我的想法是等`c++20`成熟后，直接基于`c++20`的协程实现
+- `cppsocket.io`：基于`libhv`实现`c++`版本的 [socket.io](https://github.com/socketio/socket.io)
+- `IM-libhv`：基于`libhv`实现`IM即时通信`，例如网页即时聊天、即时消息推送、微信小程序、手机app消息推送、PC软件消息推送等等
+- `MediaServer-libhv`：基于`libhv`实现`流媒体服务`，类似 [srs](https://github.com/ossrs/srs)、[ZLMediaKit](https://github.com/ZLMediaKit/ZLMediaKit)
+- `GameServer-libhv`：基于`libhv`实现`游戏服务`，类似 [skynet](https://github.com/cloudwu/skynet)、[kbengine](https://github.com/kbengine/kbengine)
+
+以上列举的这些计划和应用场景仅供参考，抛砖引玉，给大家提供一个思路。
 更多发展规划详见[docs/PLAN.md](https://github.com/ithewei/libhv/blob/master/docs/PLAN.md)
 
 ## Q：libhv性能如何
