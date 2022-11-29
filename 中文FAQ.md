@@ -211,6 +211,7 @@ A：日志里查看是否有`websocket no pong`的错误打印，如有表示对
 A：当日志里出现`ERROR write bufsize > xxx, close it!`的字样时，说明写缓存满了，hv内部自动断开了连接。
 
 对于大数据的发送，我们应该做分片和流控，不然带宽不够或者对端接收过慢都会导致内部写缓存堆积，如果不加约束就会导致内存占用过大，所以hv内部对写缓存有个最大限制是16M，可以通过`hio_set_max_write_bufsize`或者`channel->setMaxWriteBufsize`修改该值，当然最正确的方法还是做流控，在`channel->onwrite`回调里，通过`channel->isWriteComplete`判断写完成时再发送下一帧数据，也可以通过`channel->writeBufsize()`获取当前写缓冲数据积压情况做决定。
+具体代码示例可参考 [examples/tinyhttpd.c](https://gitee.com/libhv/libhv/blob/master/examples/tinyhttpd.c) 里的 `http_serve_file`。
 
 ## Q：http如何上传、下载文件
 A:
