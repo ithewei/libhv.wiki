@@ -286,6 +286,9 @@ typedef std::function<int(const HttpContextPtr& ctx)>                           
 - 关于大文件的发送可以参考 [examples/httpd](https://gitee.com/libhv/libhv/blob/master/examples/httpd/handler.cpp) 里的`largeFileHandler`，单独起线程`循环读文件->发送`，但是要注意做好流量控制，因为磁盘IO总是快于网络IO的，或者对方接受过慢，都会导致发送数据积压在发送缓存里，耗费大量内存，示例里是通过判断`WriteBody`返回值调整`sleep`睡眠时间从而控制发送速度的，当然你也可以通过`ctx->writer->fd()`获取到套接字，设置成阻塞来发；或者设置`ctx->writer->onwrite`监听写完成事件统计写数据来决定是否继续发送；或者通过`ctx->writer->writeBufsize()`获取当前写缓存积压字节数来决定是否继续发送；
 - 关于发送事先不知道长度的实时流数据，可以通过`chunked`方式，回调里基本流程是`Begin -> EndHeaders("Transfer-Encoding", "chunked") -> WriteChunked -> WriteChunked -> ... -> End`
 
+## Q: HTTP服务允许跨域访问
+A：`HttpService::AllowCORS()`
+
 ## Q: TCP如何处理粘包与分包
 A：libhv提供了设置拆包规则接口，c接口见`hio_set_unpack`，c++接口见`SocketChannel::setUnpack`，支持`固定包长、分隔符、头部长度字段`三种常见的拆包方式，调用该接口设置拆包规则后，内部会根据拆包规则处理粘包与分包，保证回调上来的是完整的一包数据，大大节省了上层处理粘包与分包的成本，该接口具体定义如下：
 ```c
