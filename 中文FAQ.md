@@ -202,10 +202,20 @@ HV_EXPORT hssl_ctx_t hssl_ctx_init(hssl_ctx_init_param_t* param);
 ```
 
 ## Q：websocket启动不久断链排查
-A：日志里查看是否有`websocket no pong`的错误打印，如有表示对方不支持心跳响应，而`libhv`的`websocket`客户端、服务端都默认开启了应用层心跳检测，即`websocket`的`PING/PONG`帧，一段时间没收到`PONG`帧就会主动断链，可以通过如下方式关闭心跳检测功能来规避。
+A：
+
+1、日志里查看是否有`websocket no pong`的错误打印，如有表示对方不支持心跳响应，而`libhv`的`websocket`客户端默认开启了应用层心跳检测，即`websocket`的`PING/PONG`帧，一段时间没收到`PONG`帧就会主动断链，可以通过如下方式关闭心跳检测功能来规避：
 
 - `websocket`客户端：`WebSocketClient::setPingInterval(0);`
 - `websocket`服务端：`WebSocketService::ping_interval = 0;`
+
+2、日志里查看是否有`keepalive timeout`的打印，如有表示客户端/服务端都没有发送心跳来保活，此时可以通过开启一端心跳来保活，如每10s发送一次心跳：
+- `websocket`客户端：`WebSocketClient::setPingInterval(10000);` (更推荐客户端发送心跳)
+- `websocket`服务端：`WebSocketService::ping_interval = 10000;`
+
+或者干脆关闭`keepalive`判活机制：
+- `websocket`服务端：`HttpService::keepalive_timeout=0;`
+
 
 ## Q：数据量过大，发送过快，导致断链情况排查
 A：当日志里出现`ERROR write bufsize > xxx, close it!`的字样时，说明写缓存满了，hv内部自动断开了连接。
