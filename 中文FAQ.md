@@ -207,11 +207,11 @@ A：
 1、日志里查看是否有`websocket no pong`的错误打印，如有表示对方不支持心跳响应，而`libhv`的`websocket`客户端默认开启了应用层心跳检测，即`websocket`的`PING/PONG`帧，一段时间没收到`PONG`帧就会主动断链，可以通过如下方式关闭心跳检测功能来规避：
 
 - `websocket`客户端：`WebSocketClient::setPingInterval(0);`
-- `websocket`服务端：`WebSocketService::ping_interval = 0;`
+- `websocket`服务端：`WebSocketService::setPingInterval(0);`
 
 2、日志里查看是否有`keepalive timeout`的打印，如有表示客户端/服务端都没有发送心跳来保活，此时可以通过开启一端心跳来保活，如每10s发送一次心跳：
 - `websocket`客户端：`WebSocketClient::setPingInterval(10000);` (更推荐客户端发送心跳)
-- `websocket`服务端：`WebSocketService::ping_interval = 10000;`
+- `websocket`服务端：`WebSocketService::setPingInterval(10000);`
 
 或者干脆关闭`keepalive`判活机制：
 - `websocket`服务端：`HttpService::keepalive_timeout=0;`
