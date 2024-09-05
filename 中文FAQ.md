@@ -53,7 +53,7 @@ A：
 
 ## Q：libhv性能如何
 A：
-- 吞度量测试：在echo-servers目录下有测试脚本，大致结果 `libev = libhv > libuv > libevent = asio = POCO`
+- 吞吐量测试：在echo-servers目录下有测试脚本，大致结果 `libev = libhv > libuv > libevent = asio = POCO`
 - HTTP压测：相同进程数下，nginx采用默认配置，libhv httpd的QPS约等于nginx的1.5倍
 - 测试步骤：https://gitee.com/libhv/libhv/blob/master/.github/workflows/benchmark.yml
 - Github Action测试结果数据：https://github.com/ithewei/libhv/actions/workflows/benchmark.yml
@@ -109,14 +109,14 @@ A：Windows下VS编译最低要求VS2015版本（<font color=red>VS2015要求Upd
 A: Windows下cmake生成vs工程，打开`hv.sln`编译后会生成`头文件include/hv、静态库lib/hv_static.lib和动态库lib/hv.dll`，所以有动态库和静态库两种链库方式：
 
 ### 1、动态导入库hv.lib + 动态库hv.dll
-方案一：工程-> 属性 -> Linker -> Input -> Addtional Dependencies 加 `hv.lib`
+方案一：工程-> 属性 -> Linker -> Input -> Additional Dependencies 加 `hv.lib`
 
 方案二：代码里添加`#pragma comment(lib, "hv.lib")`
 	
 ### 2、静态库声明宏HV_STATICLIB + 静态库hv_static.lib
 - 工程-->属性-->`c/c++`-->预处理器-->预处理器定义中添加`HV_STATICLIB`预编译宏，以屏蔽`hexport.h`头文件中动态库导入宏`#define HV_EXPORT  __declspec(dllimport)`
 如使用curl静态库类似加`CURL_STATICLIB`预编译宏
-- 工程-> 属性 -> Linker -> Input -> Addtional Dependencies 加 `hv_static.lib` 或
+- 工程-> 属性 -> Linker -> Input -> Additional Dependencies 加 `hv_static.lib` 或
   代码里添加`#pragma comment(lib, "hv_static.lib")`
 
 ## Q: Windows下报<winsock2.h>头文件里符号重定义错误
@@ -401,4 +401,4 @@ c/c++本身是一种支持多编程范式的语言，简单的函数式编程，
 
 所以event模块中将`IO、timer、idle`统一抽象成事件，方便放入事件队列中统一调度，也是一种OOP的思想，而http模块中也不是全是`class`，也有很多函数式，强行封装成类，反而显得别扭。
 
-而模板编程的核心是使静态类型语言具有动态类型的泛化，`STL`就是泛型编程的典范，其提供的容器如`vector、list、deque、map、set`、算法如`max、min、sort、count、find、search、transform`，应该是每个c++ coder应该熟练掌握的，即使如此，它的源码可读性还是很低，所以没有一定的功底和必要性，不推荐烂用模板编程。
+而模板编程的核心是使静态类型语言具有动态类型的泛化，`STL`就是泛型编程的典范，其提供的容器如`vector、list、deque、map、set`、算法如`max、min、sort、count、find、search、transform`，应该是每个c++ coder应该熟练掌握的，即使如此，它的源码可读性还是很低，所以没有一定的功底和必要性，不推荐滥用模板编程。
